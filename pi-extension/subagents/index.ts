@@ -128,6 +128,13 @@ interface AgentDefaults {
    * the PI_SUBAGENT_ALLOWED env var.
    */
   subagentAgents?: string[];
+  /**
+   * Literal file paths, loaded as `-e` extensions on restricted spawns in
+   * addition to the extensions backing `tools`. Additive — never a replacement
+   * for the tool-derived set. Unrestricted spawns already get all global
+   * extensions, so this field only matters once the sandbox is on.
+   */
+  extensions?: string[];
   autoExit?: boolean;
   interactive?: boolean;
   systemPromptMode?: "append" | "replace";
@@ -284,6 +291,7 @@ function parseAgentDefinition(content: string, fallbackName: string): AgentDefin
     description: getFrontmatterValue(frontmatter, "description"),
     model: getFrontmatterValue(frontmatter, "model"),
     tools: getFrontmatterValue(frontmatter, "tools"),
+    extensions: parseCommaList(getFrontmatterValue(frontmatter, "extensions")),
     systemPromptMode:
       systemPromptMode === "replace"
         ? "replace"
@@ -869,6 +877,12 @@ function applySandboxToParts(
       const extPath = getToolExtensionPath(tool);
       if (extPath && existsSync(extPath)) extPaths.add(extPath);
     }
+    // Frontmatter `extensions:` paths: additive to the tool-backing set above.
+    // Only meaningful on restricted spawns — an unrestricted loadout has no
+    // --no-extensions, so adding -e here would double-load global extensions.
+    for (const extPath of loadout.extensionPaths ?? []) {
+      if (existsSync(extPath)) extPaths.add(extPath);
+    }
     for (const extPath of extPaths) {
       parts.push("-e", shellEscape(extPath));
     }
@@ -1341,6 +1355,7 @@ async function launchSubagent(
   const loadout: SubagentLoadout = {
     agent: params.agent ?? null,
     toolAllowlist,
+    extensionPaths: agentDefs?.extensions ?? null,
     model: effectiveModel ?? null,
     thinking: effectiveThinking ?? null,
     systemPromptMode: systemPromptMode ?? null,

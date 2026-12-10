@@ -144,7 +144,7 @@ Access is **whitelist-only**. Every sub-agent process is launched with `--no-ext
 
 Spawns must name a known agent at **every** depth. A top-level session may spawn anything discoverable; a sub-agent may only spawn the agents in its `subagent_agents` list (enforced via `PI_SUBAGENT_ALLOWED`). There is no agentless spawn route, so a child can never escalate to a full-toolset profile by omitting its agent.
 
-Extensions can register additional tools for sub-agents at runtime via `registerToolExtension(name, path)` on the `__pi_interactive_subagents` process global.
+Agents that need an extension not backed by any of their whitelisted tools can name it in frontmatter as `extensions:` (comma-separated **absolute file paths**). Those paths are added as `-e` on restricted spawns — additive to the tool-derived set, never a replacement. Unrestricted spawns already get all global extensions, so the field only matters once the sandbox is on.
 
 ## Role folders
 
