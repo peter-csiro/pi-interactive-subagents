@@ -335,6 +335,7 @@ describe("session.ts", () => {
       autoExit: true,
       cwd: "/work/dir",
       agentDir: "/home/u/.pi/agent",
+      extensionPaths: null,
     };
 
     it("writes the sidecar next to the session file", () => {
@@ -1300,6 +1301,7 @@ describe("subagent discovery", () => {
           autoExit: true,
           cwd: null,
           agentDir: null,
+          extensionPaths: null,
         },
         { artifactDir: d, name: "worker" },
       );
@@ -1321,6 +1323,35 @@ describe("subagent discovery", () => {
     });
   });
 
+  it("applySandboxToParts adds frontmatter extensions: paths as -e, skipping missing ones", () => {
+    withTempDir((d) => {
+      const good = join(d, "good-ext.ts");
+      writeFileSync(good, "export default {};");
+      const parts: string[] = [];
+      testApi.applySandboxToParts(
+        parts,
+        {
+          agent: "worker",
+          toolAllowlist: "read,bash",
+          model: null,
+          thinking: null,
+          systemPromptMode: null,
+          identity: null,
+          spawnable: ["scout"],
+          autoExit: false,
+          cwd: null,
+          agentDir: null,
+          extensionPaths: [good, join(d, "missing-ext.ts")],
+        },
+        { artifactDir: d, name: "worker" },
+      );
+      // Tool-backing extensions still load; the frontmatter path loads too
+      // (shell-escaped); a nonexistent path is silently skipped (mirrors tool-map behavior).
+      assert.ok(parts.includes("-e") && parts.includes(`'${good}'`), `expected shell-escaped -e '${good}'`);
+      assert.ok(!parts.some((p) => p.includes("missing-ext.ts")), "missing extension path should be skipped");
+    });
+  });
+
   it("applySandboxToParts omits restriction flags when the loadout was unrestricted", () => {
     withTempDir((d) => {
       const parts: string[] = [];
@@ -1337,6 +1368,7 @@ describe("subagent discovery", () => {
           autoExit: false,
           cwd: null,
           agentDir: null,
+          extensionPaths: null,
         },
         { artifactDir: d, name: "fork" },
       );

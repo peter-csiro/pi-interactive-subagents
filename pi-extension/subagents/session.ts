@@ -114,6 +114,10 @@ export interface SubagentLoadout {
   cwd: string | null;
   /** PI_CODING_AGENT_DIR the subagent resolved config/extensions from, or null. */
   agentDir: string | null;
+  /** Literal file paths added as `-e` extensions on restricted spawns
+   *  (frontmatter `extensions:`), or null when unset. Additive to the
+   *  tool-backing set, never a replacement. */
+  extensionPaths: string[] | null;
 }
 
 /** Path of the loadout sidecar written next to a subagent session file. */
